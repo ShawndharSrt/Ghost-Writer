@@ -1,0 +1,371 @@
+{
+  "name": "Ghost Writer",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "ShawndharSrt",
+          "mode": "list",
+          "cachedResultName": "ShawndharSrt",
+          "cachedResultUrl": "https://github.com/ShawndharSrt"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "Event-Planner-API",
+          "mode": "list",
+          "cachedResultName": "Event-Planner-API",
+          "cachedResultUrl": "https://github.com/ShawndharSrt/Event-Planner-API"
+        },
+        "events": [
+          "push"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        0
+      ],
+      "id": "07ff4a9e-b40b-4bfb-b0ab-36be99186de9",
+      "name": "Github Trigger",
+      "webhookId": "f18c64bf-befd-48e5-9f0b-2d0850069b29",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "{{$github_id}}",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/ShawndharSrt/Event-Planner-API/commits/{{ $json.body.after }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "af857485-81d1-4e2a-a892-515efb369254",
+      "name": "HTTP GIT Commits",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "{{$github_id}}",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "{{$chat_id}}",
+        "text": "=Ghostwriter DevOps Report\n\nType: {{ $json.Type }}\nImpact: {{ $json.Impact }}\n\n⚠ Risk Level: {{ $json.Impact }}\n📊 Quality Score: {{ $json['Quality Score'] }}/10\n\nLines Added: {{ $json.Additions }}\nLines Deleted: {{ $json.Deletions }}\n\nSummary: {{ $json.Summary }} ",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "d48a5368-4275-41a3-b866-3b4aeba98453",
+      "name": "Send a text message",
+      "webhookId": "312afe9c-8204-4fcb-9b35-27c9e45f1564",
+      "credentials": {
+        "telegramApi": {
+          "id": "{{$telegram_id}}",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get AI structured data\nconst type = $json.type;\nconst impact = $json.impact;\nconst summary = $json.summary;\n\n// Get commit stats from HTTP node\nconst additions = $node[\"HTTP GIT Commits\"].json.stats?.additions || 0;\nconst deletions = $node[\"HTTP GIT Commits\"].json.stats?.deletions || 0;\nconst totalChanges = additions + deletions;\n\n// -----------------------------\n// 1️⃣ Risk Scoring Logic\n// -----------------------------\n\nlet riskLevel = \"Low\";\nlet riskScore = 1;\n\nif (impact === \"High\" || totalChanges > 300) {\n  riskLevel = \"High\";\n  riskScore = 3;\n} else if (impact === \"Medium\" || totalChanges > 100) {\n  riskLevel = \"Medium\";\n  riskScore = 2;\n}\n\n// -----------------------------\n// 2️⃣ Commit Quality Score\n// -----------------------------\n\nlet score = 10;\n\n// Penalize short commit messages\nif (!summary || summary.length < 20) score -= 2;\n\n// Penalize very large commits\nif (totalChanges > 500) score -= 3;\n\n// Penalize chore-only commits\nif (type === \"chore\") score -= 1;\n\n// Ensure score stays between 1–10\nscore = Math.max(1, Math.min(10, score));\n\n\n// -----------------------------\n// Output everything forward\n// -----------------------------\n\n\nreturn [{\n  json: {\n    ...$json,\n    additions,\n    deletions,\n    totalChanges,\n    riskLevel: riskLevel,\n    qualityScore: score,\n    riskScore: riskScore\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "4f6a85fc-59c2-4a30-bbae-a45d1e7ebcb2",
+      "name": "Risk + Quality Analyzer"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "17U4Iy_c2I30x4lXgkNVlH9yDTwKSn1kStknnLksjqHw",
+          "mode": "list",
+          "cachedResultName": "Ghostwriter DevOps Analytics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17U4Iy_c2I30x4lXgkNVlH9yDTwKSn1kStknnLksjqHw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/17U4Iy_c2I30x4lXgkNVlH9yDTwKSn1kStknnLksjqHw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ new Date().toISOString() }}",
+            "Type": "={{ $json.type }}",
+            "Summary": "={{ $json.summary }}",
+            "Impact": "={{ $json.impact }}",
+            "Risk Score": "={{ $json.riskScore }}",
+            "Quality Score": "={{ $json.qualityScore }}",
+            "Additions": "={{ $json.additions }}",
+            "Deletions": "={{ $json.deletions }}",
+            "Repo": "={{ $json.repository }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Repo",
+              "displayName": "Repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Impact",
+              "displayName": "Impact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Risk Score",
+              "displayName": "Risk Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Quality Score",
+              "displayName": "Quality Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Additions",
+              "displayName": "Additions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deletions",
+              "displayName": "Deletions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "37c60096-17ca-4b6b-8570-b4d77bb9864b",
+      "name": "Google Sheets Logging",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "{{$sheets_id}}",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an AI DevOps documentation assistant.\n\nAnalyze the following git commit and return structured JSON.\n\nReturn ONLY valid JSON in this format:\n\n{\n  \"type\": \"feature | bugfix | refactor | chore\",\n  \"summary\": \"Clear plain English description of what changed\",\n  \"impact\": \"Low | Medium | High\",\n  \"technical_details\": \"Short explanation for developers\",\n\"repository:\"repository name\",\n\"author\":\"author name\"\n}\n\nRepository:\n{{ $node[\"Github Trigger\"].json.body.repository.full_name }}\n\nCommit Message:\n{{ $json.commit.message }}\n\nFiles Changed:\n{{ $json.files.map(f => f.filename).join('\\n') }}\n\nTotal Additions:\n{{ $json.stats.additions }}\n\nTotal Deletions:\n{{ $json.stats.deletions }}\n\nAuthor Name:\n{{ $json.commit.author.name }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        0
+      ],
+      "id": "234781c4-cc92-4dc0-bebb-13e54f82cf32",
+      "name": "Gemini AI",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "{{$gemini_id}}",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.content.parts[0].text\n  .replace(/```json|```/g, '')\n  .trim();\n\nconst parsed = JSON.parse(raw);\n\nreturn [{\n  json: {\n    ...parsed\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "b42e6f17-6796-4c57-80ae-6451991878bf",
+      "name": "Parse Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Github Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP GIT Commits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP GIT Commits": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk + Quality Analyzer": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets Logging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Logging": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini AI": {
+      "main": [
+        [
+          {
+            "node": "Parse Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Risk + Quality Analyzer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3731829b-da2a-46b0-87d8-94460762bf72",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3d7d75b1f6890b5ceb325bfc4f498031c804de82b2913bc2a9efcc271ab4de29"
+  },
+  "id": "npRdcqqrt0fVd3Vj",
+  "tags": []
+}
